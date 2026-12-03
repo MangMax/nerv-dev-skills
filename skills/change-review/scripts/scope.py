@@ -4,6 +4,8 @@ import json
 import os
 import subprocess
 
+from scope_details import add_details, outside_paths
+
 
 def git(*args):
     proc = subprocess.run(
@@ -16,10 +18,10 @@ def git(*args):
     return proc.stdout
 
 
-def changed(*revisions):
+def changed(*revisions, details=False):
     # -z keeps paths containing tabs or newlines intact.
-    raw = git("diff", "--no-ext-diff", "--no-textconv", "--name-status", "-z",
-              "--find-renames", *revisions, "--")
+    diff_args = ["--no-ext-diff", "--no-textconv", "--no-relative", "--find-renames", *revisions, "--"]
+    raw = git("diff", "--name-status", "-z", *diff_args)
     fields = iter(os.fsdecode(raw).split("\0")[:-1])
     entries = []
     for status in fields:
@@ -28,6 +30,8 @@ def changed(*revisions):
         if status.startswith(("R", "C")):
             entry.update(old_path=path, path=next(fields))
         entries.append(entry)
+    if details:
+        add_details(entries, diff_args, git)
     return entries
 
 
@@ -48,7 +52,7 @@ def collect(args):
             if len(bases) != 1:
                 raise ValueError("Multiple merge bases. Supply the intended endpoints.")
             start = bases[0]
-        result.update(base=base, head=head, diff_start=start, changes=changed(start, head))
+        result.update(base=base, head=head, diff_start=start, changes=changed(start, head, details=args.details))
     else:
         # With an unborn HEAD, --cached compares the index to an empty tree.
         try:
@@ -58,11 +62,15 @@ def collect(args):
             if git("for-each-ref", "--format=%(refname)", head_ref).splitlines():
                 raise
             result["head"] = None
-        result["staged"] = changed("--cached")
+        result["staged"] = changed("--cached", details=args.details)
         if args.mode == "worktree":
-            result["unstaged"] = changed()
+            result["unstaged"] = changed(details=args.details)
             raw = git("ls-files", "--others", "--exclude-standard", "-z")
             result["untracked"] = os.fsdecode(raw).split("\0")[:-1]
+    if args.allow:
+        result["outside"] = {layer: outside_paths(result[layer], args.allow)
+                             for layer in ("changes", "staged", "unstaged", "untracked")
+                             if layer in result}
     return result
 
 
@@ -71,6 +79,8 @@ def main():
     modes = parser.add_subparsers(dest="mode", required=True)
     for name in ("worktree", "staged", "branch", "endpoints"):
         mode = modes.add_parser(name)
+        mode.add_argument("--details", action="store_true", help="Include Git line counts and hunk coordinates")
+        mode.add_argument("--allow", action="append", metavar="GLOB", help="Approved root-relative path pattern (repeatable)")
         if name in ("branch", "endpoints"):
             mode.add_argument("base")
             mode.add_argument("head")

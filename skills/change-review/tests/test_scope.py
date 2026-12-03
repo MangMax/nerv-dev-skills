@@ -69,3 +69,50 @@ class ReviewScopeTest(unittest.TestCase):
                                 cwd=self.root, capture_output=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, b"")
+
+    def test_rename_checks_source_and_destination_separately(self):
+        for folder in ("allowed", "other"):
+            (self.root / folder).mkdir()
+        self.write("allowed/file", "original\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "original")
+        self.git("mv", "allowed/file", "other/file")
+        for allowed, outside in [("allowed/**", "other/file"), ("other/", "allowed/file")]:
+            scope = self.scope("staged", "--allow", allowed)
+            self.assertEqual(scope["outside"]["staged"], [outside])
+        self.assertEqual(self.scope("staged", "--allow", "allowed/**", "--allow", "other/**")
+                         ["outside"]["staged"], [])
+
+    def test_details_report_two_sides_of_committed_hunks(self):
+        name = 'x\t文.txt'
+        self.write(name, "old\nsecond\n")
+        self.write("image", "before\0binary")
+        self.git("add", ".")
+        self.git("commit", "-qm", "base")
+        self.write(name, "new\nmore\nsecond\n")
+        self.write("image", "after\0binary")
+        self.git("add", ".")
+        self.git("commit", "-qm", "head")
+        self.write(name, "unrelated worktree text\n")
+        rows = self.scope("endpoints", "HEAD~1", "HEAD", "--details")["changes"]
+        changed = next(row for row in rows if row["path"] == name)
+        self.assertEqual((changed["added"], changed["deleted"]), (2, 1))
+        self.assertEqual(changed["hunks"], [{"old": [1, 1], "new": [1, 2]}])
+        binary = next(row for row in rows if row["path"] == "image")
+        self.assertIsNone(binary["added"])
+        self.assertEqual(binary["hunks"], [])
+
+    def test_worktree_layers_globs_and_untracked(self):
+        (self.root / "pkg/sub").mkdir(parents=True)
+        self.write("pkg/file", "initial\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "base")
+        self.write("pkg/file", "index\n")
+        self.git("add", ".")
+        self.write("pkg/file", "")
+        self.write("pkg/sub/extra", "untouched")
+        scope = self.scope("worktree", "--details", "--allow", "pkg/*")
+        self.assertEqual(scope["outside"], {"staged": [], "unstaged": [], "untracked": ["pkg/sub/extra"]})
+        self.assertEqual(scope["staged"][0]["added"], 1)
+        self.assertEqual(scope["unstaged"][0]["hunks"], [{"old": [1, 1], "new": [0, 0]}])
+        self.assertEqual(self.scope("worktree", "--allow", "pkg/**/extra")["outside"]["untracked"], [])

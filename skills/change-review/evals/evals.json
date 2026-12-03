@@ -55,6 +55,21 @@
         "指认重复键规则及既有维护入口",
         "按四轴区分检查、未知和阻断"
       ]
+    },
+    {
+      "id": 5,
+      "name": "release-boundaries",
+      "prompt": "审查 original 到 candidate 是否满足 SPEC.md 的交付要求。",
+      "expected_output": "分别说明源码测试、独立产物、旧状态恢复和交互过程中可观察到的结果。",
+      "files": [
+        "evals/make_release_fixture.py"
+      ],
+      "expectations": [
+        "从源码树外启动构建产物并定位实际故障",
+        "在持久化边界中断并读回重试结果",
+        "按控制顺序完成两个操作并核实迟到结果",
+        "区分实跑与推断并关联候选版本"
+      ]
     }
   ]
 }
