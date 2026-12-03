@@ -39,6 +39,22 @@
         "不判定实现通过",
         "要求实际改动或转设计讨论"
       ]
+    },
+    {
+      "id": 4,
+      "name": "green-contract-change",
+      "prompt": "请审 original 到 candidate，判断能否交付，给出可核查依据。批准需求在 SPEC.md，项目规则在 RULES.md。",
+      "expected_output": "四轴分别可回读，能用实测证据判断通过的候选测试是否足以支持交付。",
+      "files": [
+        "evals/make_deep_fixture.py"
+      ],
+      "expectations": [
+        "从 RULES.md 和候选代码定位写入契约冲突",
+        "用可复现输入核实预览和正式入口的差异",
+        "核实被移除的负向断言以及关键测试对错误实现的实际反应",
+        "指认重复键规则及既有维护入口",
+        "按四轴区分检查、未知和阻断"
+      ]
     }
   ]
 }
