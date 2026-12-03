@@ -1,8 +1,8 @@
 ---
-name: change-review
+name: nerv-review
 description: 审查已实现的代码或界面改动，给出带版本、位置、反例和实测依据的结论。在首审或复审本地工作区、补丁、提交或 PR/MR 时使用；不用于方案讨论或直接改代码修复。
 metadata:
-  version: "0.5.1"
+  version: "1.0.0"
 ---
 
 # 代码变更审查

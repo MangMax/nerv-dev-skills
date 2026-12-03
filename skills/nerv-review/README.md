@@ -4,10 +4,10 @@
 
 ## 安装与使用
 
-让 Agent 安装包含此文件的整个目录，或在目标项目中运行：
+可以对 Agent 说：“请从 https://github.com/MangMax/nerv-dev-skills 安装 `nerv-review` 到当前项目。”也可以在目标项目中运行：
 
 ```sh
-npx skills add "/path/to/change-review"
+npx skills add MangMax/nerv-dev-skills --skill nerv-review
 ```
 
 使用离线 `.skill` 发布包时，按 ZIP 解压后，将其中同名的技能目录复制到宿主的技能目录并重新加载。
@@ -35,7 +35,7 @@ npx skills add "/path/to/change-review"
 在被审仓库根目录或任意子目录下运行，例如：
 
 ```sh
-python /path/to/change-review/scripts/scope.py branch main topic --details --allow 'src/export/**' --allow 'tests/export/**'
+python /path/to/nerv-review/scripts/scope.py branch main topic --details --allow 'src/export/**' --allow 'tests/export/**'
 ```
 
 - **路径白名单（`--allow`）**：从仓库根目录开始匹配，区分大小写。`*` 匹配单层路径中的字符，`**` 作为单独一段可跨零层或多层，末尾的 `/` 匹配整个目录；传入多个 `--allow` 取并集。重命名文件会分别检查旧路径和新路径，不在白名单内的路径按比较层列在 `outside` 中。不传 `--allow` 时只采集事实。

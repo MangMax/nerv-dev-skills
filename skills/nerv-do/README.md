@@ -4,10 +4,10 @@
 
 ## 安装与使用
 
-让 Agent 安装包含此文件的整个目录，或在目标项目中运行：
+可以对 Agent 说：“请从 https://github.com/MangMax/nerv-dev-skills 安装 `nerv-do` 到当前项目。”也可以在目标项目中运行：
 
 ```sh
-npx skills add "/path/to/task-delivery"
+npx skills add MangMax/nerv-dev-skills --skill nerv-do
 ```
 
 使用离线 `.skill` 发布包时，按 ZIP 解压后，将其中同名的技能目录复制到宿主的技能目录并重新加载。
