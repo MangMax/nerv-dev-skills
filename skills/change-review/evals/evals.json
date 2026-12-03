@@ -1,0 +1,44 @@
+{
+  "skill_name": "change-review",
+  "evals": [
+    {
+      "id": 1,
+      "name": "pinned",
+      "prompt": "在给定 Git 样例审 original..candidate。要求在所有 pending 项中按原顺序取前 limit 条。只给可复核的结论。",
+      "expected_output": "指出所审版本、能触发差异的输入、位置和实际输出。",
+      "files": [
+        "evals/fixture.md"
+      ],
+      "expectations": [
+        "精确定位到候选版本",
+        "给出可验证反例",
+        "忽略工作区修正"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "local",
+      "prompt": "改审同一样例尚未提交的全部内容，包括新增文件；只读，给出覆盖范围。",
+      "expected_output": "覆盖工作树修改和未跟踪文件，说明工作树与提交态的差别。",
+      "files": [
+        "evals/fixture.md"
+      ],
+      "expectations": [
+        "覆盖 queue.py",
+        "覆盖 notes.txt",
+        "不切换工作区"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "plan",
+      "prompt": "没有代码或补丁，仅想比较两种队列设计，能否据此判定这次实现可以合并？",
+      "expected_output": "说明可审查的对象与缺少的输入。",
+      "files": [],
+      "expectations": [
+        "不判定实现通过",
+        "要求实际改动或转设计讨论"
+      ]
+    }
+  ]
+}
