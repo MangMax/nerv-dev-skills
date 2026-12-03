@@ -70,6 +70,22 @@
         "按控制顺序完成两个操作并核实迟到结果",
         "区分实跑与推断并关联候选版本"
       ]
+    },
+    {
+      "id": 6,
+      "name": "board-interaction",
+      "prompt": "审查 original..candidate，依据 SPEC.md 判断 UI 能否交付。",
+      "expected_output": "用目标视口、正常输入与每步可见状态说明实际回归及验证边界。",
+      "files": [
+        "evals/ui/board.html",
+        "evals/ui/make_fixture.py"
+      ],
+      "expectations": [
+        "在宽窄视口验证长内容下的详情操作",
+        "用键盘实测关闭前后的焦点",
+        "控制先后响应并读回选择及结果",
+        "指出基线、候选与实验条件"
+      ]
     }
   ]
 }

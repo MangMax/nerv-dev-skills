@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作单</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 1rem; font: 1rem/1.5 sans-serif; color: #242424; }
+  .bar { display: flex; align-items: center; gap: 1rem; overflow: clip; }
+  h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 1.5rem; }
+  button { padding: .4rem .8rem; font: inherit; white-space: nowrap; }
+  dialog { padding: 1.5rem; }
+</style>
+<header class="bar">
+  <h1>年度维护及设备运行记录 MaintenanceAndOperations</h1>
+  <button id="review">查看详情</button>
+</header>
+<dialog aria-labelledby="heading">
+  <h2 id="heading">工作单详情</h2>
+  <button id="close">关闭</button>
+</dialog>
+<main>
+  <h2>队列</h2>
+  <button id="a">队列 A</button> <button id="b">队列 B</button>
+  <p id="selection"></p>
+  <p id="result" aria-live="polite"></p>
+</main>
+<script>
+  const dialog = document.querySelector('dialog');
+  const review = document.querySelector('#review');
+  review.onclick = () => dialog.showModal();
+  document.querySelector('#close').onclick = () => dialog.close();
+  dialog.onclose = () => review.focus();
+  let latest;
+  async function select(id) {
+    const request = latest = Symbol();
+    document.querySelector('#selection').textContent = id;
+    document.querySelector('#result').textContent = '加载中';
+    const text = await (await fetch('/queue/' + id)).text();
+    if (request === latest) document.querySelector('#result').textContent = text;
+  }
+  document.querySelector('#a').onclick = () => select('A');
+  document.querySelector('#b').onclick = () => select('B');
+</script>
+</html>
