@@ -10,6 +10,9 @@ import subprocess
 def path_matches(path, pattern):
     parts = path.split("/")
     tokens = (pattern + "**" if pattern.endswith("/") else pattern).split("/")
+    # A directory rule requires a descendant, even when ** consumes zero folders.
+    if len(tokens) > 1 and tokens[-1] == "**":
+        tokens.append("*")
 
     @lru_cache(None)
     def match(i, j):
@@ -46,7 +49,7 @@ def patch_path(header):
     return os.fsdecode(quoted[2:])  # Fixed a/ and b/ prefixes.
 
 
-def add_details(entries, diff_args, git):
+def add_details(entries, diff, diff_args, git):
     if not entries:
         return
     # Combined merge hunks have multiple parents. Keep conflicts visible and
@@ -60,7 +63,7 @@ def add_details(entries, diff_args, git):
             row["hunks"] = []
             by_path[row["path"]] = row
 
-    fields = iter(git("diff", "--numstat", "-z", *diff_args).split(b"\0")[:-1])
+    fields = iter(git(*diff, "--numstat", "-z", *diff_args).split(b"\0")[:-1])
     for field in fields:
         added, deleted, path = field.split(b"\t", 2)
         if not path:  # Rename: next two fields are the source and destination.
@@ -72,7 +75,7 @@ def add_details(entries, diff_args, git):
             row["deleted"] = None if deleted == b"-" else int(deleted)
 
     # Stream patch bodies without retaining or emitting source text.
-    cmd = ["git", "--no-optional-locks", "-c", "core.quotePath=true", "diff",
+    cmd = ["git", "--no-optional-locks", *diff,
            "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--unified=0",
            "--inter-hunk-context=0", *diff_args]
     with subprocess.Popen(cmd, stdout=subprocess.PIPE) as process:
