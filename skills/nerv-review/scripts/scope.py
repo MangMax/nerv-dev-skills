@@ -18,10 +18,16 @@ def git(*args):
     return proc.stdout
 
 
-def changed(*revisions, details=False):
+def changed(*revisions, details=False, attr_source=None):
+    # All three reads must agree on attributes and submodule visibility.
+    options = [f"--attr-source={attr_source}"] if attr_source and details else []
+    diff = [*options, "-c", "core.quotePath=true", "diff"]
+    diff_args = [
+        "--no-ext-diff", "--no-textconv", "--no-relative", "--find-renames",
+        "--ignore-submodules=none", "--submodule=short", *revisions, "--",
+    ]
     # -z keeps paths containing tabs or newlines intact.
-    diff_args = ["--no-ext-diff", "--no-textconv", "--no-relative", "--find-renames", *revisions, "--"]
-    raw = git("diff", "--name-status", "-z", *diff_args)
+    raw = git(*diff, "--name-status", "-z", *diff_args)
     fields = iter(os.fsdecode(raw).split("\0")[:-1])
     entries = []
     for status in fields:
@@ -31,7 +37,7 @@ def changed(*revisions, details=False):
             entry.update(old_path=path, path=next(fields))
         entries.append(entry)
     if details:
-        add_details(entries, diff_args, git)
+        add_details(entries, diff, diff_args, git)
     return entries
 
 
@@ -52,7 +58,8 @@ def collect(args):
             if len(bases) != 1:
                 raise ValueError("Multiple merge bases. Supply the intended endpoints.")
             start = bases[0]
-        result.update(base=base, head=head, diff_start=start, changes=changed(start, head, details=args.details))
+        result.update(base=base, head=head, diff_start=start)
+        result["changes"] = changed(start, head, details=args.details, attr_source=head)
     else:
         # With an unborn HEAD, --cached compares the index to an empty tree.
         try:
