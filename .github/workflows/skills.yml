@@ -1,0 +1,36 @@
+name: Skills
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Fetch the pinned validator and packager
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: oil-oil/oil-skill-creator
+          ref: 445f902716feedac666ff9623ae3240090d4d0fe
+          path: .tools/oil-skill-creator
+          persist-credentials: false
+      - name: Validate both skills and verify standalone archives
+        run: python scripts/build_release.py --creator .tools/oil-skill-creator --output dist/ci
+      - name: Run Git regression tests from the packaged skill
+        working-directory: dist/ci
+        run: |
+          sha256sum --check SHA256SUMS
+          python -m zipfile -e nerv-review.skill .
+          python -B -m unittest discover -s nerv-review/tests -v
